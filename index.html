@@ -1,0 +1,1865 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>TRANSFORMASI 3D: Ular Tangga Geometri</title>
+<style>
+:root{
+  --sky-top:#5eb8f5;
+  --sky-mid:#a6e1fa;
+  --sky-gold:#ffe4a0;
+  --ink:#3b2412;
+  --ink-soft:#6b4c30;
+  --parchment:#fff7e4;
+  --parchment-2:#f6e4bc;
+  --wood-dark:#5a3318;
+  --wood-mid:#8a5226;
+  --wood-light:#c88848;
+  --gold:#f7b924;
+  --gold-light:#ffe680;
+  --emerald:#22b573;
+  --emerald-dark:#127548;
+  --ruby:#e63946;
+  --sapphire:#2589e8;
+  --shadow-deep:rgba(42,22,8,0.42);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;min-height:100vh;color:var(--ink);font:16px/1.55 'Segoe UI',system-ui,-apple-system,sans-serif;overflow-x:hidden}
+body{
+  background:linear-gradient(180deg,#4ea8eb 0%,#8fd3f4 28%,#fce2a6 68%,#f7c873 100%);
+  position:relative;
+}
+
+/* ===== FANTASY MOUNTAIN SCENERY BACKDROP ===== */
+.scenery-bg{
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  overflow:hidden;
+}
+.scenery-bg svg{
+  width:100%;
+  height:100%;
+  display:block;
+  object-fit:cover;
+}
+.cloud-drift-1{animation:cloudDrift 58s linear infinite}
+.cloud-drift-2{animation:cloudDrift 76s linear infinite reverse}
+@keyframes cloudDrift{
+  0%{transform:translateX(-120px)}
+  50%{transform:translateX(120px)}
+  100%{transform:translateX(-120px)}
+}
+.waterfall-shimmer{
+  stroke-dasharray:18 14;
+  animation:wfFlow 1.6s linear infinite;
+}
+@keyframes wfFlow{
+  from{stroke-dashoffset:0}
+  to{stroke-dashoffset:-32}
+}
+.firefly{
+  position:absolute;
+  width:7px;height:7px;
+  border-radius:50%;
+  background:radial-gradient(circle,#fff9c4 0%,#ffd54f 55%,transparent 100%);
+  box-shadow:0 0 10px 3px rgba(255,224,102,0.75);
+  opacity:0;
+  animation:floatGlow var(--dur,8s) ease-in-out infinite;
+  animation-delay:var(--del,0s);
+}
+@keyframes floatGlow{
+  0%,100%{transform:translate(0,0) scale(.6);opacity:0}
+  25%{opacity:.95}
+  50%{transform:translate(var(--dx,30px),var(--dy,-45px)) scale(1.15);opacity:.8}
+  75%{opacity:.3}
+}
+
+/* ===== MAIN CONTAINER & TYPOGRAPHY ===== */
+.wrap{
+  position:relative;
+  z-index:2;
+  width:min(1140px,95vw);
+  margin:auto;
+  padding:20px 0 56px;
+}
+.screen{display:none;animation:screenIn .4s ease}
+.screen.active{display:block}
+@keyframes screenIn{
+  from{opacity:0;transform:translateY(12px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.eyebrow{
+  display:inline-block;
+  color:#9c4a08;
+  background:linear-gradient(180deg,#fff3c4,#ffd97d);
+  border:2px solid #d48c24;
+  border-radius:99px;
+  padding:4px 14px;
+  letter-spacing:.14em;
+  font-size:.74rem;
+  font-weight:900;
+  text-transform:uppercase;
+  box-shadow:0 3px 0 #b26b10,0 5px 12px rgba(90,51,24,0.2);
+}
+h1{
+  font-size:clamp(2.3rem,6.4vw,4.5rem);
+  line-height:1.06;
+  margin:16px 0 12px;
+  color:#fffdf5;
+  text-shadow:
+    0 3px 0 #8a4b14,
+    0 6px 0 #5a2e0a,
+    0 12px 24px rgba(58,28,6,0.45);
+  letter-spacing:-.01em;
+}
+h1 .gold-title{
+  display:inline-block;
+  background:linear-gradient(180deg,#fff8b8 0%,#ffd447 48%,#f29913 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  filter:drop-shadow(0 4px 0 #7a3e08) drop-shadow(0 8px 14px rgba(60,26,4,0.35));
+}
+h2{
+  font-size:clamp(1.5rem,3.6vw,2.3rem);
+  line-height:1.18;
+  margin:10px 0 8px;
+  color:#4a250a;
+  text-shadow:0 2px 0 rgba(255,255,255,0.65);
+}
+h3{margin:.3em 0 .45em;color:#4a250a}
+.muted{color:var(--ink-soft)}
+.gold{color:#b86b00;font-weight:800}
+.hero{
+  text-align:center;
+  padding:6vh 16px 4vh;
+}
+.hero-card{
+  max-width:760px;
+  margin:0 auto;
+  background:linear-gradient(180deg,rgba(255,248,228,0.92),rgba(246,225,180,0.92));
+  border:4px solid #c58438;
+  border-radius:28px;
+  padding:34px 28px 30px;
+  box-shadow:
+    inset 0 3px 0 rgba(255,255,255,0.85),
+    0 8px 0 #8a511e,
+    0 20px 44px rgba(48,24,8,0.38);
+  backdrop-filter:blur(4px);
+}
+.hero-card h1{
+  color:#5c2d0c;
+  text-shadow:0 2px 0 #ffe6a8,0 5px 12px rgba(92,45,12,0.2);
+}
+
+/* ===== CARVED WOOD / PARCHMENT CARDS ===== */
+.card{
+  background:linear-gradient(180deg,#fffaf0 0%,#f7e7c4 100%);
+  border:3px solid #c68b42;
+  border-radius:22px;
+  padding:22px;
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.9),
+    inset 0 -3px 0 rgba(182,126,56,0.25),
+    0 6px 0 #8b5523,
+    0 14px 28px rgba(45,22,6,0.26);
+  margin:14px 0;
+  position:relative;
+}
+.card::before{
+  content:'';
+  position:absolute;
+  inset:6px;
+  border:1px dashed rgba(176,120,48,0.32);
+  border-radius:16px;
+  pointer-events:none;
+}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.pill{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  background:linear-gradient(180deg,#ffeaa0,#f5c242);
+  color:#4c2808;
+  border:2px solid #c27d12;
+  border-radius:99px;
+  padding:4px 12px;
+  font-size:.82rem;
+  font-weight:800;
+  box-shadow:0 2px 0 #9c610a;
+}
+
+/* ===== TACTILE 3D GLOSSY BUTTONS ===== */
+button,input,textarea{font:inherit}
+button{
+  position:relative;
+  border:2px solid #0e693f;
+  border-radius:16px;
+  padding:12px 22px;
+  background:linear-gradient(180deg,#52e093 0%,#22b86d 52%,#179153 100%);
+  color:#ffffff;
+  font-weight:900;
+  letter-spacing:.02em;
+  text-shadow:0 2px 0 rgba(10,66,38,0.65);
+  box-shadow:
+    inset 0 3px 0 rgba(255,255,255,0.55),
+    0 5px 0 #0d663c,
+    0 9px 18px rgba(15,60,36,0.34);
+  cursor:pointer;
+  transition:transform .12s ease,filter .15s ease,box-shadow .12s ease;
+}
+button:hover:not(:disabled){
+  filter:brightness(1.07);
+  transform:translateY(-2px);
+  box-shadow:
+    inset 0 3px 0 rgba(255,255,255,0.65),
+    0 7px 0 #0d663c,
+    0 12px 22px rgba(15,60,36,0.38);
+}
+button:active:not(:disabled){
+  transform:translateY(3px);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.4),
+    0 2px 0 #0d663c,
+    0 4px 10px rgba(15,60,36,0.3);
+}
+button:disabled{
+  opacity:.48;
+  filter:grayscale(.35);
+  cursor:not-allowed;
+  transform:none;
+}
+button.gold-btn{
+  border-color:#9e5a08;
+  background:linear-gradient(180deg,#ffe47a 0%,#f7b220 52%,#d9830b 100%);
+  color:#472004;
+  text-shadow:0 1px 0 rgba(255,245,200,0.75);
+  box-shadow:
+    inset 0 3px 0 rgba(255,255,255,0.72),
+    0 5px 0 #945206,
+    0 9px 18px rgba(120,62,6,0.34);
+}
+button.secondary{
+  border-color:#5b381a;
+  background:linear-gradient(180deg,#b57840 0%,#8c5627 55%,#6e4019 100%);
+  color:#fff8e8;
+  text-shadow:0 2px 0 rgba(48,24,8,0.65);
+  box-shadow:
+    inset 0 3px 0 rgba(255,226,184,0.4),
+    0 5px 0 #4d2c11,
+    0 8px 16px rgba(48,24,8,0.3);
+}
+button.small-btn{
+  padding:8px 14px;
+  font-size:.86rem;
+  border-radius:12px;
+}
+
+/* ===== FORMS, NOTES, CHOICES ===== */
+.notes{
+  height:245px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  border:3px solid #c68b42;
+  background:linear-gradient(180deg,#fffdf7,#f9ecd0);
+  border-radius:16px;
+  padding:18px 20px;
+  box-shadow:inset 0 4px 12px rgba(110,66,20,0.14);
+}
+.notes p{margin:0 0 18px}
+label{display:block;margin:12px 0 5px;color:#5c3412;font-weight:700}
+input,textarea{
+  width:100%;
+  background:#fffdf6;
+  color:var(--ink);
+  border:2px solid #c9924c;
+  border-radius:12px;
+  padding:11px 13px;
+  box-shadow:inset 0 2px 5px rgba(110,66,20,0.12);
+}
+input:focus,textarea:focus{outline:none;border-color:#22b573;box-shadow:0 0 0 3px rgba(34,181,115,0.22)}
+textarea{min-height:85px;resize:vertical}
+.choice{
+  display:block;
+  width:100%;
+  text-align:left;
+  margin:9px 0;
+  padding:12px 16px;
+  border:2px solid #c78d45;
+  background:linear-gradient(180deg,#fffaf0,#f3dfb8);
+  color:#42230a;
+  font-weight:700;
+  text-shadow:none;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,0.85),0 4px 0 #9f6a28;
+}
+.choice:hover:not(:disabled){
+  background:linear-gradient(180deg,#fffef8,#fae9c5);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,0.9),0 5px 0 #9f6a28;
+}
+.choice.correct{
+  border-color:#0e6e42;
+  background:linear-gradient(180deg,#4be090,#1fb569);
+  color:#fff;
+  text-shadow:0 1px 0 rgba(8,64,36,0.6);
+  box-shadow:0 4px 0 #0c633a;
+}
+.choice.wrong{
+  border-color:#8f1d28;
+  background:linear-gradient(180deg,#ff7582,#d93848);
+  color:#fff;
+  text-shadow:0 1px 0 rgba(84,12,20,0.6);
+  box-shadow:0 4px 0 #7a1620;
+}
+.feedback{
+  border-left:5px solid #22b573;
+  padding:12px 16px;
+  background:linear-gradient(180deg,#eefcf4,#dcf7e8);
+  border-radius:10px;
+  margin:14px 0;
+  color:#15422c;
+  box-shadow:0 3px 8px rgba(18,117,72,0.12);
+}
+.hidden{display:none!important}
+.meter{
+  height:12px;
+  background:#e6cfa2;
+  border:2px solid #b8813c;
+  border-radius:99px;
+  overflow:hidden;
+  margin:10px 0 14px;
+}
+.meter i{
+  height:100%;
+  display:block;
+  background:linear-gradient(90deg,#22b573,#6be8a5,#ffd447);
+  transition:width .35s ease;
+}
+
+/* ===== TOP ARENA HUD (MOBILE 3D BOARD GAME STYLE) ===== */
+.arena-hud{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  background:linear-gradient(180deg,rgba(255,248,228,0.94),rgba(244,221,174,0.94));
+  border:3px solid #c58536;
+  border-radius:22px;
+  padding:12px 16px;
+  box-shadow:0 6px 0 #8a511e,0 14px 28px rgba(48,24,8,0.28);
+  margin-bottom:16px;
+}
+.turn-banner{
+  background:linear-gradient(180deg,#3d2a1d,#22150d);
+  color:#ffe999;
+  border:2px solid #d49b38;
+  border-radius:14px;
+  padding:8px 16px;
+  font-weight:900;
+  letter-spacing:.08em;
+  font-size:.86rem;
+  text-transform:uppercase;
+  box-shadow:0 4px 10px rgba(0,0,0,0.25);
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.turn-dot{
+  width:10px;height:10px;border-radius:50%;
+  background:#52e093;
+  box-shadow:0 0 10px #52e093;
+  animation:pulseDot 1.2s ease-in-out infinite;
+}
+@keyframes pulseDot{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+.avatar-strip{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.avatar-badge{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  background:rgba(255,252,240,0.85);
+  border:2px solid #caa060;
+  border-radius:99px;
+  padding:5px 14px 5px 6px;
+  transition:all .25s ease;
+}
+.avatar-badge.active-p{
+  border-color:#f5a623;
+  background:#fffdf5;
+  box-shadow:0 0 0 4px rgba(247,185,36,0.38),0 6px 14px rgba(138,81,30,0.25);
+  transform:scale(1.04);
+}
+.avatar-circle{
+  width:42px;height:42px;border-radius:50%;
+  display:grid;place-items:center;
+  border:3px solid #fff;
+  box-shadow:0 3px 8px rgba(0,0,0,0.25);
+  overflow:hidden;
+}
+.avatar-p0{background:radial-gradient(circle at 35% 30%,#ff8a96,#e63946 65%,#9e1925)}
+.avatar-p1{background:radial-gradient(circle at 35% 30%,#8cd3ff,#2589e8 65%,#124f94)}
+.avatar-meta{line-height:1.15}
+.avatar-meta b{font-size:.92rem;color:#47240a;display:block}
+.avatar-meta small{font-size:.75rem;color:#7a532e;font-weight:700}
+
+/* ===== BOARD LAYOUT & 3D STEPPED TERRACE VIEWPORT ===== */
+.board-layout{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 310px;
+  gap:18px;
+  align-items:start;
+}
+.viewport{
+  height:620px;
+  overflow:auto;
+  position:relative;
+  border-radius:26px;
+  background:
+    radial-gradient(circle at 50% 10%,rgba(255,244,196,0.45),transparent 52%),
+    linear-gradient(180deg,#64b8f0 0%,#9ce0f5 30%,#6ca868 72%,#3c6b3b 100%);
+  border:4px solid #b5772e;
+  box-shadow:
+    inset 0 0 36px rgba(32,58,28,0.35),
+    0 10px 0 #754518,
+    0 22px 42px rgba(40,20,6,0.38);
+  perspective:1050px;
+  scroll-behavior:smooth;
+}
+.board-stage{
+  position:relative;
+  width:700px;
+  margin:28px auto 44px;
+  padding:54px 50px 38px;
+  transform-style:preserve-3d;
+  transform:rotateX(13deg);
+  transform-origin:center 38%;
+  transition:transform .45s cubic-bezier(.22,.8,.36,1);
+}
+.viewport.flat-view .board-stage{
+  transform:rotateX(0deg);
+}
+
+/* Rocky Mountain Cliff Frame around the Stepped Board */
+.mountain-frame{
+  position:absolute;
+  inset:26px 20px 14px;
+  border-radius:28px;
+  background:
+    linear-gradient(180deg,#7c5434 0%,#5e3d23 40%,#472d19 100%);
+  border:4px solid #3d2412;
+  box-shadow:
+    inset 0 6px 14px rgba(255,214,148,0.28),
+    0 22px 0 #3a2210,
+    0 34px 48px rgba(22,12,4,0.62);
+  pointer-events:none;
+}
+/* Side waterfall & wooden bridge peeking out */
+.side-deco-svg{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  overflow:visible;
+  z-index:1;
+}
+
+/* Actual 600x1160 Board Surface */
+.board{
+  position:relative;
+  width:600px;
+  height:1160px;
+  z-index:2;
+}
+.tiles-stack{
+  position:relative;
+  width:600px;
+  height:1160px;
+  display:flex;
+  flex-direction:column;
+}
+.terrace-row{
+  position:relative;
+  width:600px;
+  height:116px;
+  display:flex;
+  flex-direction:column;
+}
+.tile-strip{
+  display:grid;
+  grid-template-columns:repeat(6,100px);
+  height:82px;
+  position:relative;
+  z-index:2;
+}
+.tile{
+  position:relative;
+  border:2px solid #966432;
+  border-radius:7px 7px 4px 4px;
+  background:linear-gradient(165deg,#fae0a2 0%,#ebb965 55%,#d49642 100%);
+  box-shadow:
+    inset 0 3px 0 rgba(255,252,232,0.82),
+    inset 0 -5px 0 rgba(138,82,28,0.42),
+    0 2px 4px rgba(58,28,8,0.25);
+  overflow:hidden;
+  transition:filter .2s ease;
+}
+.tile:nth-child(even){
+  background:linear-gradient(165deg,#f5d38c 0%,#e5ab52 55%,#c98934 100%);
+}
+/* Subtle Zone Accents */
+.tile.z-trans{border-bottom:4px solid #2eb872}
+.tile.z-ref{border-bottom:4px solid #28b5c7}
+.tile.z-rot{border-bottom:4px solid #f07b3f}
+.tile.z-dil{border-bottom:4px solid #f2b705}
+.tile.finish{
+  background:radial-gradient(circle at 50% 35%,#fff9c4 0%,#ffd54f 48%,#e69500 100%);
+  border:3px solid #fff3a1;
+  box-shadow:
+    inset 0 3px 6px rgba(255,255,255,0.95),
+    0 0 22px rgba(255,215,64,0.85);
+}
+/* Stone grain & hairline crack texture */
+.tile::after{
+  content:'';
+  position:absolute;
+  inset:0;
+  background-image:radial-gradient(rgba(110,62,18,0.09) 1px,transparent 1px);
+  background-size:10px 10px;
+  pointer-events:none;
+}
+.tile-num{
+  position:absolute;
+  top:5px;
+  left:8px;
+  font-size:1.18rem;
+  font-weight:900;
+  color:#4d280c;
+  text-shadow:0 1px 0 rgba(255,244,212,0.85);
+  z-index:2;
+  line-height:1;
+}
+.tile.finish .tile-num{color:#7a3800;font-size:1.25rem}
+.tile-mark{
+  position:absolute;
+  bottom:5px;
+  right:6px;
+  font-size:.66rem;
+  font-weight:900;
+  padding:1px 6px;
+  border-radius:99px;
+  z-index:2;
+}
+.tile-mark.up{background:#dcfce7;color:#116e3c;border:1px solid #22b573}
+.tile-mark.down{background:#ffe4e6;color:#9f1239;border:1px solid #f43f5e}
+.tile-mark.fin{background:#78350f;color:#fef08a;border:1px solid #fde047}
+
+/* 3D Mossy Cliff Riser between rows */
+.cliff-riser{
+  height:34px;
+  width:600px;
+  position:relative;
+  background:linear-gradient(180deg,#7b4e29 0%,#5c381c 48%,#3f2511 100%);
+  border-top:2px solid #9e6a3c;
+  border-bottom:2px solid #2e190a;
+  box-shadow:inset 0 5px 8px rgba(0,0,0,0.35);
+  overflow:visible;
+  z-index:1;
+}
+.cliff-riser svg{
+  position:absolute;
+  left:0;top:-8px;
+  width:600px;
+  height:44px;
+  display:block;
+  pointer-events:none;
+}
+
+/* SVG Layer for Ladders & Snakes */
+.paths{
+  position:absolute;
+  inset:0;
+  width:600px;
+  height:1160px;
+  pointer-events:none;
+  overflow:visible;
+  z-index:4;
+}
+
+/* Glowing Stone Lanterns on Board Sides */
+.lantern-glow{
+  animation:lanternFlicker 2.8s ease-in-out infinite;
+}
+@keyframes lanternFlicker{
+  0%,100%{opacity:.82;transform:scale(1)}
+  50%{opacity:1;transform:scale(1.12)}
+}
+
+/* ===== REALISTIC 3D SCULPTED PAWNS ===== */
+.pawn{
+  position:absolute;
+  width:46px;
+  height:60px;
+  z-index:6;
+  transform:translate(-50%,-82%);
+  pointer-events:none;
+  will-change:left,top,transform;
+}
+.pawn-shadow{
+  position:absolute;
+  left:50%;
+  bottom:2px;
+  width:32px;
+  height:11px;
+  transform:translateX(-50%);
+  border-radius:50%;
+  background:radial-gradient(ellipse at center,rgba(24,12,4,0.58) 0%,rgba(24,12,4,0.18) 62%,transparent 100%);
+  transition:transform .08s linear,opacity .08s linear;
+}
+.pawn-body{
+  position:relative;
+  width:46px;
+  height:56px;
+  transform-origin:center bottom;
+}
+
+/* ===== REALISTIC CSS 3D TUMBLING DICE ===== */
+.dice-area{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:12px 0 8px;
+}
+.dice-scene{
+  width:74px;
+  height:74px;
+  perspective:420px;
+  margin:8px auto 14px;
+}
+.dice-cube{
+  width:100%;
+  height:100%;
+  position:relative;
+  transform-style:preserve-3d;
+  transform:rotateX(-22deg) rotateY(28deg);
+  transition:transform .65s cubic-bezier(.2,.85,.32,1.15);
+}
+.dice-cube.rolling{
+  animation:diceTumble .45s linear infinite;
+  transition:none;
+}
+@keyframes diceTumble{
+  0%{transform:rotateX(0deg) rotateY(0deg) rotateZ(0deg)}
+  50%{transform:rotateX(190deg) rotateY(220deg) rotateZ(90deg)}
+  100%{transform:rotateX(360deg) rotateY(360deg) rotateZ(180deg)}
+}
+.dice-face{
+  position:absolute;
+  inset:0;
+  border-radius:14px;
+  background:linear-gradient(145deg,#fffef8 0%,#f5e8cc 68%,#e2cda3 100%);
+  border:2px solid #c9af7d;
+  box-shadow:inset 0 0 10px rgba(138,96,42,0.28);
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  grid-template-rows:repeat(3,1fr);
+  padding:10px;
+  gap:4px;
+  backface-visibility:hidden;
+}
+.pip{
+  width:12px;height:12px;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#4a382b,#1e140c);
+  box-shadow:inset 0 2px 2px rgba(0,0,0,0.6),0 1px 0 rgba(255,255,255,0.8);
+  align-self:center;
+  justify-self:center;
+}
+.pip.red{
+  width:15px;height:15px;
+  background:radial-gradient(circle at 35% 35%,#ff6b78,#c9182b);
+}
+.face-1{transform:rotateY(0deg) translateZ(37px)}
+.face-2{transform:rotateY(90deg) translateZ(37px)}
+.face-3{transform:rotateX(90deg) translateZ(37px)}
+.face-4{transform:rotateX(-90deg) translateZ(37px)}
+.face-5{transform:rotateY(-90deg) translateZ(37px)}
+.face-6{transform:rotateY(180deg) translateZ(37px)}
+
+/* ===== MODAL & CUSTOM CONFIRM ===== */
+.modal{
+  position:fixed;
+  inset:0;
+  background:rgba(32,18,6,0.72);
+  backdrop-filter:blur(4px);
+  z-index:20;
+  display:grid;
+  place-items:center;
+  padding:16px;
+  overflow:auto;
+}
+.dialog{
+  width:min(660px,100%);
+  max-height:90vh;
+  overflow:auto;
+  background:linear-gradient(180deg,#fffaf0 0%,#f5e2ba 100%);
+  border:4px solid #c58438;
+  border-radius:24px;
+  padding:24px;
+  box-shadow:0 10px 0 #7a4618,0 24px 48px rgba(20,10,4,0.55);
+}
+.legend-bar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-top:10px;
+  padding:10px 14px;
+  background:rgba(255,248,228,0.92);
+  border:2px solid #c99048;
+  border-radius:14px;
+  font-size:.86rem;
+  font-weight:700;
+}
+.zone-list{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:7px}
+.zone-list li{
+  display:flex;align-items:center;gap:8px;
+  font-size:.88rem;font-weight:700;color:#4f2c0e;
+}
+.z-dot{width:12px;height:12px;border-radius:50%;flex:none;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,0.25)}
+.p-stat-box{
+  padding:10px 12px;
+  border-radius:14px;
+  background:rgba(255,253,245,0.85);
+  border:2px solid #d4a664;
+  margin:8px 0;
+}
+.p-stat-box.p0-box{border-left:6px solid var(--ruby)}
+.p-stat-box.p1-box{border-left:6px solid var(--sapphire)}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:860px){
+  .board-layout{grid-template-columns:1fr}
+  .viewport{height:480px}
+  .board-stage{margin-left:8px;margin-right:8px}
+}
+@media(max-width:520px){
+  .hero-card{padding:24px 16px}
+  .arena-hud{padding:10px 12px}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== SUNLIT MOUNTAIN SANCTUARY BACKDROP ===== -->
+<div class="scenery-bg" aria-hidden="true">
+  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#48a9ed"/>
+        <stop offset="38%" stop-color="#9be0fa"/>
+        <stop offset="72%" stop-color="#ffe7a8"/>
+        <stop offset="100%" stop-color="#f7c06a"/>
+      </linearGradient>
+      <radialGradient id="sunHalo" cx="50%" cy="22%" r="36%">
+        <stop offset="0%" stop-color="#fffef0" stop-opacity="0.95"/>
+        <stop offset="35%" stop-color="#ffe694" stop-opacity="0.55"/>
+        <stop offset="100%" stop-color="#ffd066" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="mtnFar" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#7c8ec4"/>
+        <stop offset="100%" stop-color="#b4c4e8"/>
+      </linearGradient>
+      <linearGradient id="mtnMid" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#5d78a6"/>
+        <stop offset="100%" stop-color="#8ca9c9"/>
+      </linearGradient>
+      <linearGradient id="cliffGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#6b523e"/>
+        <stop offset="100%" stop-color="#3c2b1e"/>
+      </linearGradient>
+      <linearGradient id="wfGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#e0f9ff"/>
+        <stop offset="50%" stop-color="#7de2ff"/>
+        <stop offset="100%" stop-color="#38bdf8"/>
+      </linearGradient>
+    </defs>
+    <rect width="1440" height="900" fill="url(#skyGrad)"/>
+    <rect width="1440" height="900" fill="url(#sunHalo)"/>
+    <!-- Soft Sunbeams -->
+    <g opacity="0.22" fill="#fff7cc">
+      <polygon points="720,160 420,900 580,900"/>
+      <polygon points="720,160 880,900 1050,900"/>
+      <polygon points="720,160 120,760 240,860"/>
+      <polygon points="720,160 1220,760 1340,860"/>
+    </g>
+    <!-- Drifting Clouds -->
+    <g class="cloud-drift-1" fill="#fffdf5" opacity="0.82">
+      <ellipse cx="260" cy="140" rx="110" ry="30"/>
+      <ellipse cx="320" cy="128" rx="70" ry="26"/>
+      <ellipse cx="1120" cy="170" rx="130" ry="34"/>
+      <ellipse cx="1050" cy="154" rx="75" ry="28"/>
+    </g>
+    <g class="cloud-drift-2" fill="#fff9e6" opacity="0.65">
+      <ellipse cx="640" cy="110" rx="95" ry="24"/>
+      <ellipse cx="700" cy="100" rx="60" ry="20"/>
+    </g>
+    <!-- Distant Misty Mountain Peaks -->
+    <path d="M0,560 L190,340 L370,480 L540,310 L760,490 L980,290 L1210,450 L1440,330 L1440,900 L0,900 Z" fill="url(#mtnFar)" opacity="0.72"/>
+    <path d="M0,620 L140,440 L320,560 L510,430 L700,590 L920,410 L1140,540 L1320,380 L1440,460 L1440,900 L0,900 Z" fill="url(#mtnMid)" opacity="0.78"/>
+    <!-- High Cliff Pagoda on Right -->
+    <g transform="translate(1255,310) scale(0.85)">
+      <rect x="20" y="34" width="44" height="32" fill="#7c3e26"/>
+      <polygon points="8,36 42,14 76,36" fill="#c94a38"/>
+      <rect x="28" y="16" width="28" height="16" fill="#9c5436"/>
+      <polygon points="16,18 42,0 68,18" fill="#d95843"/>
+      <line x1="42" y1="0" x2="42" y2="-12" stroke="#ffd447" stroke-width="3"/>
+      <circle cx="42" cy="-14" r="3.5" fill="#ffd447"/>
+    </g>
+    <!-- Left & Right Rocky Cliffs with Animated Waterfalls -->
+    <path d="M0,410 L170,470 L215,900 L0,900 Z" fill="url(#cliffGrad)"/>
+    <path d="M1440,390 L1260,460 L1210,900 L1440,900 Z" fill="url(#cliffGrad)"/>
+    <!-- Lush Greenery on Side Cliffs -->
+    <g fill="#2e8b47">
+      <circle cx="95" cy="460" r="36"/><circle cx="145" cy="485" r="28"/><circle cx="45" cy="445" r="34"/>
+      <circle cx="1340" cy="445" r="40"/><circle cx="1285" cy="472" r="30"/><circle cx="1395" cy="435" r="34"/>
+    </g>
+    <!-- Left Waterfall -->
+    <path d="M115,475 Q128,640 112,900" stroke="url(#wfGrad)" stroke-width="26" fill="none" stroke-linecap="round"/>
+    <path d="M115,475 Q128,640 112,900" stroke="#ffffff" stroke-width="6" fill="none" class="waterfall-shimmer" opacity="0.85"/>
+    <!-- Right Waterfall -->
+    <path d="M1315,465 Q1300,645 1322,900" stroke="url(#wfGrad)" stroke-width="30" fill="none" stroke-linecap="round"/>
+    <path d="M1315,465 Q1300,645 1322,900" stroke="#ffffff" stroke-width="7" fill="none" class="waterfall-shimmer" opacity="0.85"/>
+  </svg>
+  <!-- Floating Golden Fireflies / Petals -->
+  <div class="firefly" style="left:14%;top:28%;--dur:7s;--del:0s;--dx:28px;--dy:-40px"></div>
+  <div class="firefly" style="left:82%;top:22%;--dur:9s;--del:1.4s;--dx:-35px;--dy:-50px"></div>
+  <div class="firefly" style="left:24%;top:64%;--dur:8s;--del:2.2s;--dx:40px;--dy:-35px"></div>
+  <div class="firefly" style="left:74%;top:58%;--dur:6.5s;--del:.8s;--dx:-28px;--dy:-42px"></div>
+  <div class="firefly" style="left:48%;top:18%;--dur:10s;--del:3s;--dx:24px;--dy:-30px"></div>
+</div>
+
+<main class="wrap">
+  <!-- ===== SCREEN 1: START ===== -->
+  <section id="start" class="screen active">
+    <div class="hero">
+      <div class="hero-card">
+        <div class="eyebrow">Belajar · Bermain · Bertumbuh</div>
+        <h1>TRANSFORMASI 3D<br><span class="gold-title">Ular Tangga Geometri</span></h1>
+        <p class="muted" style="font-size:1.08rem;max-width:560px;margin:0 auto 22px">
+          Jelajahi 60 petak, kuasai transformasi, dan menangkan perjalanan geometri.
+        </p>
+        <div class="row" style="justify-content:center;gap:14px">
+          <button id="play" style="font-size:1.15rem;padding:15px 34px">PLAY →</button>
+          <button id="quickPreview" class="gold-btn small-btn" title="Langsung lihat arena 3D untuk pratinjau cepat">Pratinjau Papan 3D</button>
+        </div>
+        <p class="muted" style="margin-top:18px;font-weight:700">2 pemain · 1 perangkat · Bisa dimainkan tanpa internet</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SCREEN 2: GOALS ===== -->
+  <section id="goals" class="screen">
+    <div class="card">
+      <div class="eyebrow">01 / Persiapan</div>
+      <h2>Tujuan Pembelajaran</h2>
+      <p class="muted">Baca hingga bagian paling bawah untuk melanjutkan.</p>
+      <div class="notes" id="goalScroll" tabindex="0">
+        <p>Setelah bermain, kamu dapat menjelaskan dan menerapkan translasi, refleksi, rotasi, serta dilatasi pada titik, garis, dan grafik fungsi.</p>
+        <p><b>Translasi.</b> Menentukan bayangan titik dan persamaan garis atau fungsi setelah digeser oleh vektor T(a, b).</p>
+        <p><b>Refleksi.</b> Mencerminkan objek terhadap sumbu-x, sumbu-y, garis y = x, garis y = −x, garis x = h, garis y = k, dan titik asal.</p>
+        <p><b>Rotasi.</b> Memutar objek terhadap pusat (0, 0) maupun pusat (a, b), dengan sudut positif berlawanan arah jarum jam.</p>
+        <p><b>Dilatasi.</b> Menentukan bayangan objek dengan faktor skala k terhadap pusat (0, 0) atau pusat (a, b).</p>
+        <p><b>Persamaan bayangan.</b> Menggunakan substitusi invers untuk memperoleh persamaan bayangan garis dan grafik fungsi. Bayangan suatu fungsi tidak selalu dapat ditulis sebagai y = g(x).</p>
+        <p>Gunakan pembahasan setiap soal untuk memperbaiki pemahaman, lalu refleksikan proses belajarmu setelah permainan.</p>
+        <p class="gold">✓ Akhir tujuan pembelajaran</p>
+      </div>
+      <p id="scrollHint" class="gold" style="margin:12px 0">↓ Gulir panel sampai bawah untuk membuka tombol.</p>
+      <button id="continue" disabled>CONTINUE →</button>
+    </div>
+  </section>
+
+  <!-- ===== SCREEN 3: MODE ===== -->
+  <section id="mode" class="screen">
+    <div class="card">
+      <div class="eyebrow">02 / Pemain</div>
+      <h2>Pilih mode permainan</h2>
+      <div class="grid">
+        <div class="card" style="margin:0">
+          <h3>1 vs 1</h3>
+          <p class="muted">Bergantian bersama teman di satu perangkat.</p>
+          <button class="modeBtn" data-mode="human">Pilih 1 vs 1</button>
+        </div>
+        <div class="card" style="margin:0">
+          <h3>1 vs Robot</h3>
+          <p class="muted">Lawan robot yang juga belajar transformasi.</p>
+          <button class="modeBtn gold-btn" data-mode="robot">Pilih 1 vs Robot</button>
+        </div>
+      </div>
+      <div id="names" class="card hidden" style="margin-top:16px">
+        <h3 id="modeTitle"></h3>
+        <label for="name1">Nama pemain 1</label>
+        <input id="name1" maxlength="20" value="Pemain 1">
+        <div id="name2wrap">
+          <label for="name2">Nama pemain 2</label>
+          <input id="name2" maxlength="20" value="Pemain 2">
+        </div>
+        <p style="margin-top:16px"><button id="prepare">Lanjut ke modul →</button></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SCREEN 4: STUDY & MANDATORY PRACTICE ===== -->
+  <section id="study" class="screen">
+    <div class="card">
+      <div class="eyebrow">03 / Modul persiapan</div>
+      <h2>Bekal sebelum bermain</h2>
+      <p class="muted">Pelajari semua ringkasan dan contoh, kemudian selesaikan 10 soal wajib.</p>
+      <div id="lessons" class="grid"></div>
+    </div>
+    <div class="card" id="practiceBox">
+      <div class="row between">
+        <h3>Latihan wajib</h3>
+        <span id="practiceProgress" class="pill"></span>
+      </div>
+      <div class="meter"><i id="practiceBar" style="width:0%"></i></div>
+      <div id="practiceContent"></div>
+    </div>
+  </section>
+
+  <!-- ===== SCREEN 5: GAME ARENA ===== -->
+  <section id="game" class="screen">
+    <!-- Top Mobile-Style 3D Arena HUD -->
+    <div class="arena-hud">
+      <div class="row">
+        <div class="turn-banner"><span class="turn-dot"></span><span id="hudTurnBanner">GILIRANMU</span></div>
+        <div class="avatar-strip" id="avatarStrip"></div>
+      </div>
+      <div class="row">
+        <button id="toggleView" class="gold-btn small-btn" type="button">Tampilan 3D</button>
+        <button id="toggleSound" class="secondary small-btn" type="button">🔊 Suara: ON</button>
+        <button id="resetGame" class="secondary small-btn" type="button">Reset permainan</button>
+      </div>
+    </div>
+
+    <div class="row between" style="margin-bottom:8px">
+      <div>
+        <div class="eyebrow">04 / Arena permainan</div>
+        <h2 style="margin:.2em 0">Perjalanan geometri</h2>
+      </div>
+      <p class="muted" style="margin:0;font-weight:600">Jawab benar untuk bergerak. Angka dadu yang melampaui petak 60 berhenti tepat di finis.</p>
+    </div>
+
+    <div class="board-layout">
+      <div>
+        <div class="viewport" id="viewport">
+          <div class="board-stage" id="boardStage">
+            <div class="mountain-frame"></div>
+            <!-- Side Cliff Decorations: Lanterns, Wooden Bridge, Summit Railings, Victory Flag -->
+            <svg class="side-deco-svg" id="sideDeco" viewBox="0 0 700 1252" aria-hidden="true"></svg>
+            <!-- Main 600x1160 Stepped Board -->
+            <div class="board" id="board">
+              <div class="tiles-stack" id="tiles"></div>
+              <svg class="paths" width="600" height="1160" viewBox="0 0 600 1160" aria-label="Jalur ular dan tangga" id="paths"></svg>
+              <div id="pawn0" class="pawn"></div>
+              <div id="pawn1" class="pawn"></div>
+            </div>
+          </div>
+        </div>
+        <div class="legend-bar">
+          <span>🪜 <b style="color:#8a4f16">Tangga Kayu</b> naik · 🐍 <b style="color:#c92a42">Ular 3D</b> turun · Gulir papan untuk menjelajah</span>
+          <span class="pill">60 Petak Teras Kuil</span>
+        </div>
+      </div>
+
+      <aside>
+        <div class="card" style="text-align:center">
+          <div id="turnLabel" class="eyebrow"></div>
+          <h3 id="turnName" style="margin-top:8px"></h3>
+          <div class="dice-area">
+            <div class="dice-scene">
+              <div class="dice-cube" id="diceCube" aria-label="Dadu 3D">
+                <!-- 1 -->
+                <div class="dice-face face-1">
+                  <span></span><span></span><span></span>
+                  <span></span><span class="pip red"></span><span></span>
+                  <span></span><span></span><span></span>
+                </div>
+                <!-- 2 -->
+                <div class="dice-face face-2">
+                  <span class="pip"></span><span></span><span></span>
+                  <span></span><span></span><span></span>
+                  <span></span><span></span><span class="pip"></span>
+                </div>
+                <!-- 3 -->
+                <div class="dice-face face-3">
+                  <span class="pip"></span><span></span><span></span>
+                  <span></span><span class="pip"></span><span></span>
+                  <span></span><span></span><span class="pip"></span>
+                </div>
+                <!-- 4 -->
+                <div class="dice-face face-4">
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                  <span></span><span></span><span></span>
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                </div>
+                <!-- 5 -->
+                <div class="dice-face face-5">
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                  <span></span><span class="pip"></span><span></span>
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                </div>
+                <!-- 6 -->
+                <div class="dice-face face-6">
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                </div>
+              </div>
+            </div>
+            <p id="gameStatus" class="muted" style="margin:4px 0 12px;font-weight:700"></p>
+            <button id="roll" style="width:100%;font-size:1.06rem">🎲 Kocok dadu</button>
+          </div>
+        </div>
+
+        <div class="card" id="scoreboard"></div>
+
+        <div class="card">
+          <h3>Wilayah materi</h3>
+          <ul class="zone-list">
+            <li><span class="z-dot" style="background:#2eb872"></span>1–15 Translasi</li>
+            <li><span class="z-dot" style="background:#28b5c7"></span>16–30 Refleksi</li>
+            <li><span class="z-dot" style="background:#f07b3f"></span>31–45 Rotasi</li>
+            <li><span class="z-dot" style="background:#f2b705"></span>46–60 Dilatasi</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===== SCREEN 6: RESULTS & REFLECTION ===== -->
+  <section id="results" class="screen">
+    <div class="card">
+      <div class="eyebrow">05 / Hasil & refleksi</div>
+      <h2 id="winner"></h2>
+      <div id="resultStats" class="grid"></div>
+      <div class="card">
+        <h3>Refleksi pembelajaran</h3>
+        <label for="r1">Konsep apa yang paling kamu pahami? Mengapa?</label>
+        <textarea id="r1"></textarea>
+        <label for="r2">Bagian apa yang paling sulit: titik, garis, fungsi, atau perbedaan pusat transformasi?</label>
+        <textarea id="r2"></textarea>
+        <label for="r3">Apa strategi perbaikanmu berikutnya?</label>
+        <textarea id="r3"></textarea>
+        <p style="margin-top:14px"><button id="saveReflection" class="gold-btn">Lihat rangkuman refleksi</button></p>
+        <div id="reflectionSummary" class="feedback hidden"></div>
+      </div>
+      <button id="again">Main lagi dari awal</button>
+    </div>
+  </section>
+</main>
+
+<!-- ===== QUESTION MODAL ===== -->
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="dialog">
+    <div class="row between">
+      <span id="modalTag" class="pill"></span>
+      <span id="modalDice" class="pill"></span>
+    </div>
+    <h3 id="modalTitle" style="margin-top:14px;font-size:1.22rem"></h3>
+    <div id="modalChoices"></div>
+    <div id="modalFeedback"></div>
+    <button id="modalNext" class="hidden" style="margin-top:6px">Lanjut →</button>
+  </div>
+</div>
+
+<!-- ===== CUSTOM RESET CONFIRMATION MODAL (NO confirm()) ===== -->
+<div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="dialog" style="max-width:440px;text-align:center">
+    <div class="eyebrow">Konfirmasi</div>
+    <h3 id="confirmTitle" style="margin-top:10px">Reset permainan?</h3>
+    <p class="muted">Semua progres di papan saat ini akan dihapus dan kamu akan kembali ke halaman awal.</p>
+    <div class="row" style="justify-content:center;margin-top:18px">
+      <button id="confirmCancel" class="secondary">Batal</button>
+      <button id="confirmOk" class="gold-btn">Ya, Reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ===== HELPERS ===== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ===== WEB AUDIO SYNTHESIZED SFX (OFFLINE) ===== */
+let soundEnabled = true;
+let audioCtx = null;
+function getAudio() {
+  if (!soundEnabled) return null;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  } catch (e) { return null; }
+}
+function playTone(freq, dur, type = 'sine', vol = 0.12, delay = 0) {
+  const ctx = getAudio();
+  if (!ctx) return;
+  try {
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.001, t);
+    gain.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  } catch (e) {}
+}
+const sfx = {
+  dice() {
+    for (let i = 0; i < 6; i++) playTone(260 + Math.random() * 240, 0.06, 'triangle', 0.09, i * 0.11);
+  },
+  hop() {
+    playTone(420, 0.09, 'sine', 0.11, 0);
+    playTone(620, 0.08, 'sine', 0.09, 0.05);
+  },
+  correct() {
+    playTone(523.25, 0.14, 'triangle', 0.14, 0);
+    playTone(659.25, 0.14, 'triangle', 0.14, 0.1);
+    playTone(783.99, 0.22, 'triangle', 0.14, 0.2);
+  },
+  wrong() {
+    playTone(300, 0.18, 'sawtooth', 0.08, 0);
+    playTone(220, 0.28, 'sawtooth', 0.08, 0.14);
+  },
+  ladder() {
+    [440, 523, 659, 784, 987].forEach((f, idx) => playTone(f, 0.14, 'triangle', 0.12, idx * 0.12));
+  },
+  snake() {
+    [520, 440, 360, 280, 210].forEach((f, idx) => playTone(f, 0.18, 'sine', 0.11, idx * 0.14));
+  },
+  win() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => playTone(f, 0.26, 'triangle', 0.16, idx * 0.14));
+  }
+};
+
+/* ===== ORIGINAL CURRICULUM DATA (100% PRESERVED) ===== */
+const lessons = [
+  {title:'Translasi',formula:'T(a, b): (x, y) → (x + a, y + b). Jika F(x, y) = 0, bayangannya F(x − a, y − b) = 0. Untuk y = f(x): y − b = f(x − a).',example:'Contoh: y = 2x + 1 ditranslasi T(2, −1). Substitusi x → x − 2 dan y → y + 1 menghasilkan y + 1 = 2(x − 2) + 1, sehingga y = 2x − 4.'},
+  {title:'Refleksi',formula:'Sumbu-x: (x, −y); sumbu-y: (−x, y); y = x: (y, x); y = −x: (−y, −x); x = h: (2h − x, y); y = k: (x, 2k − y); asal: (−x, −y).',example:'Contoh: y = x² + 1 dicerminkan terhadap sumbu-x. Ganti y dengan −y: −y = x² + 1, jadi y = −x² − 1. Refleksi y = x menukar x dan y, dan hasilnya belum tentu fungsi y terhadap x.'},
+  {title:'Rotasi',formula:'Sudut positif berlawanan arah jarum jam. Pusat O: 90° → (−y, x); 180° → (−x, −y); 270° → (y, −x). Pusat (a, b): x′ = a + (x − a) cos θ − (y − b) sin θ; y′ = b + (x − a) sin θ + (y − b) cos θ.',example:'Rumus cepat pusat (a, b): 90° → (a − (y − b), b + (x − a)); 180° → (2a − x, 2b − y); 270° → (a + (y − b), b − (x − a)). Contoh: (3, 2) diputar 90° terhadap (1, 1): relatif (2, 1) → (−1, 2), lalu tambah pusat: (0, 3). Untuk persamaan, substitusikan rotasi invers.'},
+  {title:'Dilatasi',formula:'Pusat O: (x, y) → (kx, ky). Pusat (a, b): (x′, y′) = (a + k(x − a), b + k(y − b)). Untuk k ≠ 0, pada F(x, y) = 0 substitusi x → a + (x − a)/k dan y → b + (y − b)/k.',example:'Contoh: y = x² didilatasi faktor 2 terhadap O. Substitusi x → x/2 dan y → y/2: y/2 = (x/2)², sehingga y = x²/2. Jika k = 0, semua titik bayangan menjadi pusat; substitusi invers tidak berlaku.'}
+];
+
+const questions = [
+  {topic:'Translasi',q:'Titik P(2, −3) ditranslasi oleh T(4, 2). Bayangannya adalah …',o:['(6, −1)','(−2, −5)','(6, −5)','(2, 3)','(−2, −1)'],a:0,e:'Tambahkan komponen vektor: (2 + 4, −3 + 2) = (6, −1).'},
+  {topic:'Translasi',q:'Garis y = 2x + 1 ditranslasi oleh T(2, −1). Persamaan bayangannya …',o:['y = 2x + 4','y = 2x − 4','y = 2x − 2','y = 2x + 6','y = x − 4'],a:1,e:'Gunakan y + 1 = 2(x − 2) + 1; hasilnya y = 2x − 4.'},
+  {topic:'Translasi',q:'Grafik y = x² digeser 3 satuan ke kanan dan 2 satuan ke atas. Hasilnya …',o:['y = (x + 3)² + 2','y = (x − 3)² − 2','y = (x − 3)² + 2','y = (x + 2)² + 3','y = x² + 5'],a:2,e:'Dengan y − 2 = (x − 3)², diperoleh y = (x − 3)² + 2.'},
+  {topic:'Refleksi',q:'Bayangan titik (3, −2) terhadap garis y = −x adalah …',o:['(−2, 3)','(−3, 2)','(2, −3)','(3, 2)','(−2, −3)'],a:2,e:'Refleksi y = −x memetakan (x, y) ke (−y, −x), sehingga (3, −2) menjadi (2, −3).'},
+  {topic:'Refleksi',q:'Titik (5, 4) dicerminkan terhadap garis x = 2. Bayangannya …',o:['(1, 4)','(−1, 4)','(5, 0)','(4, 1)','(−5, 4)'],a:1,e:'Gunakan x′ = 2h − x = 4 − 5 = −1 dan y′ = 4.'},
+  {topic:'Refleksi',q:'Bayangan grafik y = x² + 1 terhadap sumbu-x adalah …',o:['y = x² − 1','y = −x² − 1','y = −x² + 1','y = (x − 1)²','x = y² + 1'],a:1,e:'Ganti y dengan −y: −y = x² + 1, maka y = −x² − 1.'},
+  {topic:'Rotasi',q:'Titik (2, 5) dirotasi 90° berlawanan arah jarum jam terhadap (0, 0). Hasilnya …',o:['(5, −2)','(−5, 2)','(−2, −5)','(5, 2)','(−5, −2)'],a:1,e:'Rotasi 90° positif memetakan (x, y) ke (−y, x), jadi (−5, 2).'},
+  {topic:'Rotasi',q:'Titik (3, 2) dirotasi 90° berlawanan arah jarum jam terhadap (1, 1). Hasilnya …',o:['(0, 3)','(2, −1)','(−1, 2)','(3, 0)','(−2, −1)'],a:0,e:'Relatif terhadap pusat: (2, 1) → (−1, 2). Tambahkan (1, 1): (0, 3).'},
+  {topic:'Dilatasi',q:'Titik (5, −1) didilatasi berpusat (1, 1) dengan faktor 2. Hasilnya …',o:['(10, −2)','(9, −3)','(8, −4)','(3, 0)','(11, −1)'],a:1,e:'(1 + 2(5 − 1), 1 + 2(−1 − 1)) = (9, −3).'},
+  {topic:'Dilatasi',q:'Grafik y = x² didilatasi terhadap (0, 0) dengan faktor 2. Bayangannya …',o:['y = 2x²','y = x²/2','y = x²/4','y = 4x²','y = x² + 2'],a:1,e:'Substitusikan x/2 dan y/2: y/2 = (x/2)², sehingga y = x²/2.'},
+  {topic:'Refleksi',q:'Garis y = 2x + 3 dicerminkan terhadap sumbu-y. Bayangannya …',o:['y = −2x + 3','y = 2x − 3','y = −2x − 3','y = x/2 + 3','y = 2x + 3'],a:0,e:'Ganti x dengan −x: y = 2(−x) + 3 = −2x + 3.'},
+  {topic:'Refleksi',q:'Bayangan titik (3, 5) terhadap garis y = 2 adalah …',o:['(3, −1)','(−1, 5)','(3, 1)','(−3, 5)','(5, 3)'],a:0,e:'y′ = 2k − y = 4 − 5 = −1; koordinat x tetap 3.'},
+  {topic:'Refleksi',q:'Bayangan titik (3, −4) terhadap titik asal adalah …',o:['(−3, 4)','(3, 4)','(−3, −4)','(4, −3)','(−4, 3)'],a:0,e:'Refleksi titik asal mengubah (x, y) menjadi (−x, −y).'},
+  {topic:'Refleksi',q:'Bayangan grafik y = x² terhadap garis y = x memiliki persamaan …',o:['y = −x²','x = y²','y = x² + 1','y = 2x','x = −y²'],a:1,e:'Menukar x dan y menghasilkan x = y². Ini bukan fungsi tunggal y terhadap x pada seluruh grafik.'},
+  {topic:'Rotasi',q:'Titik (−2, 4) diputar 180° terhadap titik asal. Bayangannya …',o:['(2, −4)','(−4, −2)','(4, 2)','(−2, −4)','(2, 4)'],a:0,e:'Rotasi 180° terhadap O memetakan (x, y) menjadi (−x, −y).'},
+  {topic:'Rotasi',q:'Titik (2, 3) diputar 270° berlawanan arah jarum jam terhadap O. Bayangannya …',o:['(3, −2)','(−3, 2)','(−2, −3)','(3, 2)','(−3, −2)'],a:0,e:'Rotasi 270° positif sama dengan −90°: (x, y) → (y, −x).'},
+  {topic:'Rotasi',q:'Garis y = x + 1 diputar 90° positif terhadap O. Persamaan bayangannya …',o:['y = −x − 1','y = −x + 1','y = x − 1','y = x + 1','y = −x + 2'],a:0,e:'Rotasi invers memberi x_lama = y dan y_lama = −x. Maka −x = y + 1, atau y = −x − 1.'},
+  {topic:'Dilatasi',q:'Garis y = 2x + 3 didilatasi terhadap O dengan faktor 2. Bayangannya …',o:['y = 2x + 6','y = 4x + 3','y = x + 6','y = 2x + 3','y = 4x + 6'],a:0,e:'Substitusi y/2 = 2(x/2) + 3 memberi y = 2x + 6.'},
+  {topic:'Dilatasi',q:'Titik (2, −3) didilatasi berpusat O dengan faktor −2. Hasilnya …',o:['(−4, 6)','(4, −6)','(−4, −6)','(0, −5)','(−2, 3)'],a:0,e:'Kalikan masing-masing koordinat dengan −2: (−4, 6).'},
+  {topic:'Translasi',q:'Garis x + y = 4 ditranslasi T(1, 2). Bayangannya …',o:['x + y = 7','x + y = 1','x + y = 4','x − y = 7','x + y = 6'],a:0,e:'(x − 1) + (y − 2) = 4, sehingga x + y = 7.'}
+];
+
+/* ===== GAME STATE ===== */
+let mode = 'human', players = [], turn = 0, phase = 'idle';
+let practiceIndex = 0, practiceScore = 0, die = 1, gameQuestion = null, session = 0;
+
+const ladders = {4:14, 12:26, 23:35, 32:44, 42:54};
+const snakes = {19:7, 29:16, 38:25, 49:34, 57:45};
+
+/* Distinct vibrant 3D glossy snake palettes */
+const snakePalettes = [
+  {main:'#d92638', dark:'#7a0c18', light:'#ff7a88', pattern:'#ffd166', eye:'#ffe600'}, // Crimson Red
+  {main:'#7b2cbf', dark:'#3c096c', light:'#c77dff', pattern:'#e0aaff', eye:'#72efdd'}, // Royal Purple
+  {main:'#1b9e4b', dark:'#0b4f24', light:'#6ee794', pattern:'#d9f99d', eye:'#fde047'}, // Emerald Green
+  {main:'#1d6fe2', dark:'#0d3478', light:'#7cc4ff', pattern:'#bae6fd', eye:'#ffbe0b'}, // Sapphire Blue
+  {main:'#d97706', dark:'#78350f', light:'#fcd34d', pattern:'#fef08a', eye:'#ef4444'}  // Golden Amber
+];
+
+/* ===== NAVIGATION & SETUP ===== */
+function screen(id) {
+  document.querySelectorAll('.screen').forEach(x => x.classList.toggle('active', x.id === id));
+  window.scrollTo(0, 0);
+}
+
+$('play').onclick = () => screen('goals');
+$('quickPreview').onclick = () => {
+  mode = 'robot';
+  players = [
+    {name:'Pemain 1', pos:0, stats:{}},
+    {name:'Robot', pos:0, stats:{}, robot:true}
+  ];
+  startGame();
+};
+
+$('goalScroll').onscroll = () => {
+  const e = $('goalScroll');
+  if (e.scrollTop + e.clientHeight >= e.scrollHeight - 4) {
+    $('continue').disabled = false;
+    $('scrollHint').textContent = '✓ Tujuan pembelajaran selesai dibaca.';
+  }
+};
+$('continue').onclick = () => screen('mode');
+
+document.querySelectorAll('.modeBtn').forEach(b => b.onclick = () => {
+  mode = b.dataset.mode;
+  $('modeTitle').textContent = mode === 'robot' ? 'Mode 1 vs Robot' : 'Mode 1 vs 1';
+  $('name2wrap').classList.toggle('hidden', mode === 'robot');
+  $('names').classList.remove('hidden');
+});
+
+$('prepare').onclick = () => {
+  players = [
+    {name: $('name1').value.trim() || 'Pemain 1', pos: 0, stats: {}},
+    {name: mode === 'robot' ? 'Robot' : ($('name2').value.trim() || 'Pemain 2'), pos: 0, stats: {}, robot: mode === 'robot'}
+  ];
+  practiceIndex = 0;
+  practiceScore = 0;
+  $('lessons').innerHTML = lessons.map(l =>
+    `<article class="card" style="margin:0"><span class="eyebrow">Rumus & contoh</span><h3>${esc(l.title)}</h3><p><b>${esc(l.formula)}</b></p><p class="muted">${esc(l.example)}</p></article>`
+  ).join('');
+  renderPractice();
+  screen('study');
+};
+
+function renderPractice() {
+  const box = $('practiceContent');
+  $('practiceProgress').textContent = `${practiceIndex} / 10 · ${practiceScore} benar`;
+  $('practiceBar').style.width = practiceIndex * 10 + '%';
+  if (practiceIndex === 10) {
+    box.innerHTML = `<p>Latihan selesai! Skor: <b>${practiceScore}/10</b>. Kamu siap memulai permainan.</p><button id="startBoard">Mulai Game Ular Tangga →</button>`;
+    $('startBoard').onclick = startGame;
+    return;
+  }
+  const q = questions[practiceIndex];
+  box.innerHTML = `<p class="eyebrow">${esc(q.topic)} · Soal ${practiceIndex + 1}</p><h3>${esc(q.q)}</h3><div id="practiceChoices"></div><div id="practiceFeedback"></div><button id="practiceNext" class="hidden" style="margin-top:8px">Soal berikutnya →</button>`;
+  makeChoices($('practiceChoices'), q, (i) => {
+    if (i === q.a) { practiceScore++; sfx.correct(); } else { sfx.wrong(); }
+    $('practiceFeedback').innerHTML = `<div class="feedback"><b>${i === q.a ? 'Benar!' : 'Belum tepat.'}</b> Jawaban ${String.fromCharCode(65 + q.a)}. ${esc(q.e)}</div>`;
+    $('practiceNext').classList.remove('hidden');
+  });
+  $('practiceNext').onclick = () => { practiceIndex++; renderPractice(); };
+}
+
+function makeChoices(container, q, callback) {
+  container.innerHTML = '';
+  q.o.forEach((opt, i) => {
+    const b = document.createElement('button');
+    b.className = 'choice';
+    b.textContent = String.fromCharCode(65 + i) + '. ' + opt;
+    b.onclick = () => {
+      if (b.disabled) return;
+      [...container.children].forEach((x, j) => {
+        x.disabled = true;
+        if (j === q.a) x.classList.add('correct');
+        else if (j === i) x.classList.add('wrong');
+      });
+      callback(i);
+    };
+    container.appendChild(b);
+  });
+}
+
+/* ===== 3D STEPPED TERRACE COORDINATES (600 x 1160) ===== */
+// 10 rows, each row = 82px stone tile + 34px mossy cliff riser = 116px pitch
+function coords(n) {
+  if (n === 0) return {x: 50, y: 1140};
+  const r = Math.floor((n - 1) / 6);      // 0 (bottom) .. 9 (top)
+  const c = (n - 1) % 6;
+  const col = (r % 2 === 0) ? c : (5 - c);
+  const vr = 9 - r;                       // 0 (top) .. 9 (bottom)
+  return {
+    x: (col + 0.5) * 100,
+    y: vr * 116 + 41
+  };
+}
+
+/* Cubic Bezier control points shared by Snake SVG and Pawn sliding animation */
+function snakeBezier(a, b) {
+  const p = coords(a), q = coords(b);
+  const dx = q.x - p.x, dy = q.y - p.y;
+  const bend = (a % 2 === 0 ? 1 : -1) * 58;
+  return {
+    p, q,
+    c1: {x: p.x + dx * 0.25 + bend, y: p.y + dy * 0.28},
+    c2: {x: p.x + dx * 0.75 - bend, y: p.y + dy * 0.72}
+  };
+}
+
+/* Generate Mossy Cliff Riser SVG with rocks, hanging vines, grass tufts & wildflowers */
+function makeCliffRiserSVG(rowIdx) {
+  let s = '<svg viewBox="0 0 600 44" preserveAspectRatio="none">';
+  // Carved stone blocks along the cliff riser
+  for (let x = 0; x < 600; x += 60) {
+    const shade = ((x / 60 + rowIdx) % 2 === 0) ? '#6e4524' : '#5e391c';
+    s += `<rect x="${x + 2}" y="10" width="56" height="28" rx="4" fill="${shade}" stroke="#3b220e" stroke-width="1.5"/>`;
+    s += `<line x1="${x + 6}" y1="14" x2="${x + 50}" y2="14" stroke="#99673c" stroke-width="1.5" opacity="0.5"/>`;
+  }
+  // Lush moss & grass tufts along top lip of cliff
+  const flowerColors = ['#ff7eb6', '#ffe066', '#ffffff', '#c084fc'];
+  for (let i = 0; i < 12; i++) {
+    const gx = 20 + i * 50 + ((rowIdx * 17 + i * 13) % 16);
+    s += `<path d="M${gx - 14},12 Q${gx - 6},0 ${gx},10 Q${gx + 7},1 ${gx + 15},12 Z" fill="#2d9a4a"/>`;
+    s += `<path d="M${gx - 8},12 Q${gx},2 ${gx + 8},12 Z" fill="#52cc6b"/>`;
+    // Hanging vines
+    if ((i + rowIdx) % 3 === 0) {
+      s += `<path d="M${gx},11 Q${gx - 5},24 ${gx + 3},36" stroke="#237a3b" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+      s += `<ellipse cx="${gx - 2}" cy="22" rx="4" ry="2.2" fill="#4ad66d" transform="rotate(-25 ${gx - 2} 22)"/>`;
+      s += `<ellipse cx="${gx + 3}" cy="31" rx="3.5" ry="2" fill="#38b85a" transform="rotate(20 ${gx + 3} 31)"/>`;
+    }
+    // Tiny wildflowers
+    if ((i + rowIdx) % 2 === 0) {
+      const fc = flowerColors[(i + rowIdx) % flowerColors.length];
+      s += `<circle cx="${gx + 4}" cy="8" r="3" fill="${fc}"/><circle cx="${gx + 4}" cy="8" r="1.2" fill="#f59e0b"/>`;
+    }
+  }
+  s += '</svg>';
+  return s;
+}
+
+/* Generate Side Cliff Decorations (Glowing Stone Lanterns, Summit Rope Railing, Victory Flag, Footbridge) */
+function buildSideDecorations() {
+  let svg = `<defs>
+    <radialGradient id="lanternHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff8b0" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#ffb703" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#fb8500" stop-opacity="0"/>
+    </radialGradient>
+  </defs>`;
+
+  // Top Summit Wooden Posts & Draped Rope Railings
+  const postXs = [60, 175, 290, 410, 525, 640];
+  for (let i = 0; i < postXs.length - 1; i++) {
+    const x1 = postXs[i], x2 = postXs[i + 1], mx = (x1 + x2) / 2;
+    svg += `<path d="M${x1},34 Q${mx},50 ${x2},34" stroke="#d4a359" stroke-width="4" fill="none"/>`;
+    svg += `<path d="M${x1},34 Q${mx},50 ${x2},34" stroke="#8a5a24" stroke-width="1.5" stroke-dasharray="5 4" fill="none"/>`;
+  }
+  postXs.forEach(px => {
+    svg += `<rect x="${px - 6}" y="22" width="12" height="34" rx="3" fill="#7c471e" stroke="#45250d" stroke-width="1.5"/>`;
+    svg += `<circle cx="${px}" cy="22" r="6.5" fill="#b87333" stroke="#45250d" stroke-width="1.5"/>`;
+  });
+
+  // Fluttering Red Victory Flag at Tile 60 (Top-Left)
+  svg += `<g transform="translate(88,6)">
+    <line x1="0" y1="0" x2="0" y2="52" stroke="#5c3314" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="0" cy="0" r="4" fill="#ffd447"/>
+    <path d="M2,4 Q20,-2 38,8 Q22,16 2,22 Z" fill="#e63946" stroke="#8f1420" stroke-width="1.5"/>
+    <path d="M6,9 Q18,6 28,11" stroke="#ff99a2" stroke-width="2" fill="none" opacity="0.7"/>
+  </g>`;
+
+  // Small Wooden Footbridge peeking out on Right Cliff
+  svg += `<g transform="translate(646,490)">
+    <path d="M0,14 Q34,4 62,18" stroke="#6e3f1a" stroke-width="6" fill="none"/>
+    <path d="M0,28 Q34,18 62,32" stroke="#8c5324" stroke-width="8" fill="none"/>
+    <line x1="12" y1="10" x2="12" y2="28" stroke="#4f2b10" stroke-width="3"/>
+    <line x1="34" y1="7" x2="34" y2="24" stroke="#4f2b10" stroke-width="3"/>
+    <line x1="54" y1="14" x2="54" y2="30" stroke="#4f2b10" stroke-width="3"/>
+  </g>`;
+
+  // Glowing Stone Lanterns along Left & Right Edges every 2 tiers
+  for (let vr = 0; vr <= 9; vr += 2) {
+    const ly = 54 + vr * 116 + 34;
+    [32, 668].forEach(lx => {
+      svg += `<g transform="translate(${lx},${ly})">
+        <circle cx="0" cy="0" r="30" fill="url(#lanternHalo)" class="lantern-glow"/>
+        <rect x="-10" y="10" width="20" height="8" rx="2" fill="#6e5a49" stroke="#3b2c20" stroke-width="1.2"/>
+        <rect x="-7" y="-8" width="14" height="18" rx="2" fill="#ffe899" stroke="#594330" stroke-width="2"/>
+        <circle cx="0" cy="1" r="4.5" fill="#fffef0"/>
+        <polygon points="-13,-7 0,-18 13,-7" fill="#7d644f" stroke="#3b2c20" stroke-width="1.5"/>
+      </g>`;
+    });
+  }
+
+  $('sideDeco').innerHTML = svg;
+}
+
+/* Generate Realistic 3D Wooden Ladder SVG */
+function makeLadderSVG(a, b, idx) {
+  const p = coords(a), q = coords(b);
+  const dx = q.x - p.x, dy = q.y - p.y;
+  const len = Math.hypot(dx, dy);
+  const nx = -dy / len * 15, ny = dx / len * 15;
+  const steps = Math.max(4, Math.floor(len / 34));
+
+  let s = `<g>`;
+  // Soft cast shadow on stone tiles
+  s += `<g transform="translate(8,10)" opacity="0.32">
+    <line x1="${p.x + nx}" y1="${p.y + ny}" x2="${q.x + nx}" y2="${q.y + ny}" stroke="#241205" stroke-width="9" stroke-linecap="round"/>
+    <line x1="${p.x - nx}" y1="${p.y - ny}" x2="${q.x - nx}" y2="${q.y - ny}" stroke="#241205" stroke-width="9" stroke-linecap="round"/>`;
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps, x = p.x + dx * t, y = p.y + dy * t;
+    s += `<line x1="${x + nx}" y1="${y + ny}" x2="${x - nx}" y2="${y - ny}" stroke="#241205" stroke-width="7" stroke-linecap="round"/>`;
+  }
+  s += `</g>`;
+
+  // Wooden Side Rails (dark base + warm wood + specular highlight)
+  const drawRail = (ox, oy) => {
+    s += `<line x1="${p.x + ox}" y1="${p.y + oy}" x2="${q.x + ox}" y2="${q.y + oy}" stroke="#4e2a0e" stroke-width="11" stroke-linecap="round"/>`;
+    s += `<line x1="${p.x + ox}" y1="${p.y + oy}" x2="${q.x + ox}" y2="${q.y + oy}" stroke="#a6642b" stroke-width="7.5" stroke-linecap="round"/>`;
+    s += `<line x1="${p.x + ox - 1.5}" y1="${p.y + oy - 1.5}" x2="${q.x + ox - 1.5}" y2="${q.y + oy - 1.5}" stroke="#e3a862" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>`;
+  };
+  drawRail(nx, ny);
+  drawRail(-nx, -ny);
+
+  // Wooden Rungs + Woven Rope Lashings
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps, x = p.x + dx * t, y = p.y + dy * t;
+    s += `<line x1="${x + nx}" y1="${y + ny}" x2="${x - nx}" y2="${y - ny}" stroke="#4a280d" stroke-width="8.5" stroke-linecap="round"/>`;
+    s += `<line x1="${x + nx}" y1="${y + ny}" x2="${x - nx}" y2="${y - ny}" stroke="#c4813d" stroke-width="5.5" stroke-linecap="round"/>`;
+    s += `<line x1="${x + nx}" y1="${y + ny - 1.2}" x2="${x - nx}" y2="${y - ny - 1.2}" stroke="#f2c480" stroke-width="1.6" stroke-linecap="round"/>`;
+    // Rope lashings at both joints
+    s += `<circle cx="${x + nx}" cy="${y + ny}" r="4.5" fill="#e8c37d" stroke="#7a521f" stroke-width="1.4"/>`;
+    s += `<circle cx="${x - nx}" cy="${y - ny}" r="4.5" fill="#e8c37d" stroke="#7a521f" stroke-width="1.4"/>`;
+  }
+  s += `</g>`;
+  return s;
+}
+
+/* Generate Realistic 3D Glossy Snake SVG */
+function makeSnakeSVG(a, b, idx) {
+  const pal = snakePalettes[idx % snakePalettes.length];
+  const {p, q, c1, c2} = snakeBezier(a, b);
+  const d = `M ${p.x} ${p.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${q.x} ${q.y}`;
+
+  // Calculate head orientation angle (facing slightly away from first curve tangent)
+  const ang = Math.atan2(p.y - c1.y, p.x - c1.x) * 180 / Math.PI;
+
+  let s = `<g>`;
+  // Curved Drop Shadow on Board
+  s += `<path d="${d}" fill="none" stroke="rgba(22,10,4,0.34)" stroke-width="19" stroke-linecap="round" transform="translate(7,10)"/>`;
+  // Dark Underside Rim (3D cylindrical depth)
+  s += `<path d="${d}" fill="none" stroke="${pal.dark}" stroke-width="18" stroke-linecap="round"/>`;
+  // Main Rich Glossy Body
+  s += `<path d="${d}" fill="none" stroke="${pal.main}" stroke-width="13.5" stroke-linecap="round"/>`;
+  // Organic Scale Pattern Markings along the Back
+  s += `<path d="${d}" fill="none" stroke="${pal.pattern}" stroke-width="7.5" stroke-dasharray="4 14" stroke-linecap="round" opacity="0.72"/>`;
+  // Glossy Specular Highlight Ridge along the Spine
+  s += `<path d="${d}" fill="none" stroke="${pal.light}" stroke-width="3.2" stroke-linecap="round" opacity="0.78" transform="translate(-2,-2)"/>`;
+
+  // Tapered Tail Tip at lower tile q
+  s += `<circle cx="${q.x}" cy="${q.y}" r="4.5" fill="${pal.main}" stroke="${pal.dark}" stroke-width="1.5"/>`;
+
+  // Sculpted 3D Snake Head at upper tile p
+  s += `<g transform="translate(${p.x},${p.y}) rotate(${ang})">
+    <!-- Forked Red Tongue -->
+    <path d="M16,0 L26,0 M26,0 L31,-4 M26,0 L31,4" stroke="#ff2a4b" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <!-- Head Shadow -->
+    <ellipse cx="2" cy="4" rx="16" ry="11.5" fill="rgba(20,8,4,0.32)"/>
+    <!-- Head Main Shape -->
+    <path d="M-12,-10 C-2,-13 13,-9 18,0 C13,9 -2,13 -12,10 C-17,6 -17,-6 -12,-10 Z" fill="${pal.main}" stroke="${pal.dark}" stroke-width="2.2"/>
+    <!-- Brow Specular Shine -->
+    <ellipse cx="-1" cy="-4" rx="8" ry="3.2" fill="${pal.light}" opacity="0.65"/>
+    <!-- Fierce Glowing Slit-Pupil Eyes -->
+    <circle cx="4" cy="-5.5" r="3.6" fill="${pal.eye}" stroke="${pal.dark}" stroke-width="1"/>
+    <ellipse cx="4.8" cy="-5.5" rx="1.1" ry="2.7" fill="#111"/>
+    <circle cx="3.5" cy="-6.6" r="1" fill="#fff"/>
+    <circle cx="4" cy="5.5" r="3.6" fill="${pal.eye}" stroke="${pal.dark}" stroke-width="1"/>
+    <ellipse cx="4.8" cy="5.5" rx="1.1" ry="2.7" fill="#111"/>
+    <circle cx="3.5" cy="4.4" r="1" fill="#fff"/>
+    <!-- Nostrils -->
+    <circle cx="13" cy="-2.5" r="1" fill="${pal.dark}"/>
+    <circle cx="13" cy="2.5" r="1" fill="${pal.dark}"/>
+  </g>`;
+
+  s += `</g>`;
+  return s;
+}
+
+/* Generate Realistic 3D Sculpted Glossy Pawn SVG */
+function makePawnHTML(idx, isRobot = false) {
+  const isP0 = idx === 0;
+  const gTop = isP0 ? '#ff9aa4' : '#99d6ff';
+  const gMid = isP0 ? '#e63946' : '#2589e8';
+  const gDark = isP0 ? '#85121d' : '#104480';
+  const badge = isRobot ? '🤖' : (isP0 ? '1' : '2');
+  const gid = 'pg' + idx;
+
+  return `
+    <div class="pawn-shadow" id="pawnShadow${idx}"></div>
+    <div class="pawn-body" id="pawnBody${idx}">
+      <svg viewBox="0 0 46 56" width="46" height="56">
+        <defs>
+          <radialGradient id="${gid}Head" cx="35%" cy="30%" r="65%">
+            <stop offset="0%" stop-color="${gTop}"/>
+            <stop offset="48%" stop-color="${gMid}"/>
+            <stop offset="100%" stop-color="${gDark}"/>
+          </radialGradient>
+          <linearGradient id="${gid}Body" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="${gDark}"/>
+            <stop offset="32%" stop-color="${gTop}"/>
+            <stop offset="60%" stop-color="${gMid}"/>
+            <stop offset="100%" stop-color="${gDark}"/>
+          </linearGradient>
+        </defs>
+        <!-- Stepped Circular Base -->
+        <ellipse cx="23" cy="50" rx="17" ry="5.5" fill="${gDark}"/>
+        <ellipse cx="23" cy="47.5" rx="16.5" ry="5" fill="url(#${gid}Body)" stroke="rgba(255,255,255,0.45)" stroke-width="1"/>
+        <!-- Flared Conical Body -->
+        <path d="M10,46 C12,35 16,27 17.5,21 L28.5,21 C30,27 34,35 36,46 Z" fill="url(#${gid}Body)"/>
+        <!-- Ambient Occlusion Collar Ring -->
+        <ellipse cx="23" cy="21.5" rx="8.5" ry="3" fill="${gDark}"/>
+        <ellipse cx="23" cy="20.5" rx="8" ry="2.6" fill="${gTop}" opacity="0.85"/>
+        <!-- Glossy Spherical Head -->
+        <circle cx="23" cy="12.5" r="10.5" fill="url(#${gid}Head)" stroke="rgba(255,255,255,0.4)" stroke-width="1"/>
+        <!-- Specular Gloss Highlights -->
+        <ellipse cx="19" cy="8.5" rx="3.4" ry="2.2" fill="#ffffff" opacity="0.72" transform="rotate(-25 19 8.5)"/>
+        <path d="M16,28 Q15,36 13,43" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.45" fill="none"/>
+        <!-- Emblem Number / Robot -->
+        <circle cx="23" cy="36" r="7.5" fill="rgba(255,248,224,0.92)" stroke="${gDark}" stroke-width="1.2"/>
+        <text x="23" y="40" text-anchor="middle" font-size="${isRobot ? '9' : '11'}" font-weight="900" fill="${gDark}">${badge}</text>
+      </svg>
+    </div>
+  `;
+}
+
+function buildBoard() {
+  let html = '';
+  for (let row = 9; row >= 0; row--) {
+    html += '<div class="terrace-row"><div class="tile-strip">';
+    for (let col = 0; col < 6; col++) {
+      const n = row * 6 + (row % 2 === 0 ? col + 1 : 6 - col);
+      const zClass = n <= 15 ? 'z-trans' : n <= 30 ? 'z-ref' : n <= 45 ? 'z-rot' : 'z-dil';
+      let markHTML = '';
+      if (ladders[n]) markHTML = `<span class="tile-mark up">↑ ${ladders[n]}</span>`;
+      else if (snakes[n]) markHTML = `<span class="tile-mark down">↓ ${snakes[n]}</span>`;
+      else if (n === 60) markHTML = `<span class="tile-mark fin">FINIS</span>`;
+      html += `<div class="tile ${zClass} ${n === 60 ? 'finish' : ''}"><span class="tile-num">${n}</span>${markHTML}</div>`;
+    }
+    html += `</div><div class="cliff-riser">${makeCliffRiserSVG(row)}</div></div>`;
+  }
+  $('tiles').innerHTML = html;
+
+  let svg = '';
+  Object.entries(ladders).forEach(([a, b], idx) => { svg += makeLadderSVG(+a, b, idx); });
+  Object.entries(snakes).forEach(([a, b], idx) => { svg += makeSnakeSVG(+a, b, idx); });
+  $('paths').innerHTML = svg;
+
+  buildSideDecorations();
+  $('pawn0').innerHTML = makePawnHTML(0, false);
+  $('pawn1').innerHTML = makePawnHTML(1, !!players[1]?.robot);
+}
+
+/* ===== PAWN POSITIONING & SMOOTH 3D HOP ===== */
+function setPawn(i, x, y, lift = 0) {
+  const el = $('pawn' + i);
+  const offset = i === 0 ? -15 : 15;
+  el.style.left = (x + offset) + 'px';
+  el.style.top = (y - lift) + 'px';
+  const sh = $('pawnShadow' + i);
+  const bd = $('pawnBody' + i);
+  if (sh) {
+    const sc = Math.max(0.55, 1 - lift / 55);
+    sh.style.transform = `translateX(-50%) translateY(${lift}px) scale(${sc})`;
+    sh.style.opacity = String(Math.max(0.3, 1 - lift / 50));
+  }
+  if (bd) {
+    const stretch = lift > 2 ? 1 + Math.min(0.14, lift / 180) : 1;
+    const squash = 1 / Math.sqrt(stretch);
+    bd.style.transform = `scale(${squash}, ${stretch})`;
+  }
+}
+function updatePawn(i) {
+  const p = coords(players[i].pos);
+  setPawn(i, p.x, p.y, 0);
+}
+function follow(i) {
+  const p = coords(players[i].pos), v = $('viewport');
+  v.scrollTo({
+    top: Math.max(0, p.y - v.clientHeight / 2 + 80),
+    left: Math.max(0, p.x - v.clientWidth / 2 + 50),
+    behavior: 'smooth'
+  });
+}
+
+/* ===== 3D DICE ORIENTATION ===== */
+const diceRotations = {
+  1: 'rotateX(0deg) rotateY(0deg)',
+  2: 'rotateX(0deg) rotateY(-90deg)',
+  3: 'rotateX(-90deg) rotateY(0deg)',
+  4: 'rotateX(90deg) rotateY(0deg)',
+  5: 'rotateX(0deg) rotateY(90deg)',
+  6: 'rotateX(0deg) rotateY(180deg)'
+};
+function setDiceFace(val) {
+  const cube = $('diceCube');
+  cube.classList.remove('rolling');
+  cube.style.transform = diceRotations[val] || diceRotations[1];
+}
+
+/* ===== SCOREBOARD & HUD ===== */
+function scoreUI() {
+  const active = players[turn];
+  $('turnName').textContent = active.name;
+  $('turnLabel').textContent = 'Giliran ' + (turn + 1);
+  $('hudTurnBanner').textContent = active.robot ? 'GILIRAN ROBOT' : ('GILIRAN: ' + active.name.toUpperCase());
+
+  $('avatarStrip').innerHTML = players.map((p, i) => `
+    <div class="avatar-badge ${i === turn ? 'active-p' : ''}">
+      <div class="avatar-circle ${i === 0 ? 'avatar-p0' : 'avatar-p1'}">
+        <span style="font-size:1.25rem;color:#fff;font-weight:900">${p.robot ? '🤖' : (i === 0 ? '1' : '2')}</span>
+      </div>
+      <div class="avatar-meta">
+        <b>${esc(p.name)}</b>
+        <small>Petak ${p.pos}/60</small>
+      </div>
+    </div>
+  `).join('');
+
+  $('scoreboard').innerHTML = '<h3>Posisi & ketepatan</h3>' + players.map((p, i) => {
+    const entries = Object.values(p.stats);
+    const ok = entries.reduce((a, s) => a + s.ok, 0);
+    const total = entries.reduce((a, s) => a + s.total, 0);
+    return `<div class="p-stat-box ${i === 0 ? 'p0-box' : 'p1-box'}"><b>${esc(p.name)}</b><br><span class="muted">Petak ${p.pos} · ${ok}/${total} benar</span></div>`;
+  }).join('');
+}
+
+/* ===== GAME LOOP ===== */
+function startGame() {
+  session++;
+  turn = 0;
+  phase = 'ready';
+  players.forEach(p => { p.pos = 0; p.stats = {}; });
+  buildBoard();
+  players.forEach((_, i) => updatePawn(i));
+  setDiceFace(1);
+  screen('game');
+  scoreUI();
+  $('gameStatus').textContent = 'Kocok dadu untuk memulai giliran.';
+  $('roll').disabled = false;
+  setTimeout(() => follow(turn), 120);
+}
+
+async function roll() {
+  if (phase !== 'ready') return;
+  const token = session;
+  phase = 'rolling';
+  $('roll').disabled = true;
+  $('diceCube').classList.add('rolling');
+  sfx.dice();
+  $('gameStatus').textContent = players[turn].name + ' sedang mengocok dadu…';
+  await sleep(900);
+  if (token !== session) return;
+
+  die = 1 + Math.floor(Math.random() * 6);
+  setDiceFace(die);
+  $('gameStatus').textContent = 'Dadu: ' + die + '. Jawab soal untuk bergerak.';
+  phase = 'question';
+
+  const target = Math.min(60, players[turn].pos + die);
+  const topic = target <= 15 ? 'Translasi' : target <= 30 ? 'Refleksi' : target <= 45 ? 'Rotasi' : 'Dilatasi';
+  const pool = questions.filter(q => q.topic === topic);
+  gameQuestion = pool[Math.floor(Math.random() * pool.length)];
+  showQuestion(gameQuestion, token);
+}
+
+function showQuestion(q, token) {
+  $('modal').classList.remove('hidden');
+  $('modalTag').textContent = q.topic + ' · ' + players[turn].name;
+  $('modalDice').textContent = '🎲 Dadu: ' + die;
+  $('modalTitle').textContent = q.q;
+  $('modalFeedback').innerHTML = '';
+  $('modalNext').classList.add('hidden');
+  makeChoices($('modalChoices'), q, i => answer(i, q, token));
+
+  if (players[turn].robot) {
+    $('modalFeedback').textContent = 'Robot sedang memilih jawaban…';
+    setTimeout(() => {
+      if (token !== session || phase !== 'question') return;
+      let i;
+      if (Math.random() < 0.7) i = q.a;
+      else {
+        const wrong = [0, 1, 2, 3, 4].filter(x => x !== q.a);
+        i = wrong[Math.floor(Math.random() * wrong.length)];
+      }
+      $('modalChoices').children[i].click();
+    }, 1400);
+  }
+}
+
+function answer(i, q, token) {
+  if (phase !== 'question' || token !== session) return;
+  phase = 'explanation';
+  const p = players[turn];
+  const s = p.stats[q.topic] || (p.stats[q.topic] = {ok: 0, total: 0});
+  s.total++;
+  if (i === q.a) { s.ok++; sfx.correct(); } else { sfx.wrong(); }
+  scoreUI();
+  $('modalFeedback').innerHTML = `<div class="feedback"><b>${i === q.a ? 'Benar!' : 'Belum tepat.'}</b> Jawaban ${String.fromCharCode(65 + q.a)}. ${esc(q.e)}<br>${i === q.a ? 'Pion akan maju ' + die + ' langkah.' : 'Pion tetap di petak semula.'}</div>`;
+  $('modalNext').classList.remove('hidden');
+  $('modalNext').onclick = () => continueTurn(i === q.a, token);
+  if (p.robot) {
+    setTimeout(() => {
+      if (token === session && phase === 'explanation') continueTurn(i === q.a, token);
+    }, 2400);
+  }
+}
+
+async function animateBetween(i, a, b, duration, hop, token, isSnakeCurve = false) {
+  const start = performance.now();
+  const p = coords(a), q = coords(b);
+  const bez = isSnakeCurve ? snakeBezier(a, b) : null;
+  if (hop) sfx.hop();
+
+  return new Promise(resolve => {
+    function frame(now) {
+      if (token !== session) { resolve(); return; }
+      const t = Math.min(1, (now - start) / duration);
+      let x = p.x + (q.x - p.x) * t;
+      let y = p.y + (q.y - p.y) * t;
+      if (bez) {
+        const u = 1 - t;
+        x = u*u*u*bez.p.x + 3*u*u*t*bez.c1.x + 3*u*t*t*bez.c2.x + t*t*t*bez.q.x;
+        y = u*u*u*bez.p.y + 3*u*u*t*bez.c1.y + 3*u*t*t*bez.c2.y + t*t*t*bez.q.y;
+      }
+      setPawn(i, x, y, hop ? Math.sin(Math.PI * t) * 28 : 0);
+      if (t < 1) requestAnimationFrame(frame);
+      else resolve();
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+async function continueTurn(correct, token) {
+  if (phase !== 'explanation' || token !== session) return;
+  phase = 'moving';
+  $('modal').classList.add('hidden');
+  const p = players[turn];
+
+  if (correct) {
+    const end = Math.min(60, p.pos + die);
+    while (p.pos < end) {
+      const from = p.pos;
+      await animateBetween(turn, from, from + 1, 240, true, token);
+      if (token !== session) return;
+      p.pos++;
+      follow(turn);
+      scoreUI();
+    }
+    if (p.pos === 60) {
+      sfx.win();
+      finish();
+      return;
+    }
+    const destination = ladders[p.pos] || snakes[p.pos];
+    if (destination) {
+      const isSnake = !!snakes[p.pos];
+      $('gameStatus').textContent = isSnake ? 'Oh tidak! Turun mengikuti ular.' : 'Hebat! Naik tangga.';
+      if (isSnake) sfx.snake(); else sfx.ladder();
+      await sleep(420);
+      if (token !== session) return;
+      await animateBetween(turn, p.pos, destination, 1400, false, token, isSnake);
+      if (token !== session) return;
+      p.pos = destination;
+      follow(turn);
+      scoreUI();
+      await sleep(480);
+      if (token !== session) return;
+    }
+  }
+
+  turn = 1 - turn;
+  phase = 'ready';
+  scoreUI();
+  follow(turn);
+  $('gameStatus').textContent = 'Giliran ' + players[turn].name + '.';
+  $('roll').disabled = !!players[turn].robot;
+  if (players[turn].robot) {
+    await sleep(900);
+    if (token === session && phase === 'ready') roll();
+  }
+}
+
+/* ===== CONTROLS, VIEW TOGGLE, SOUND TOGGLE, RESET ===== */
+$('roll').onclick = roll;
+
+$('toggleView').onclick = () => {
+  const v = $('viewport');
+  const isFlat = v.classList.toggle('flat-view');
+  $('toggleView').textContent = isFlat ? 'Tampilan Datar' : 'Tampilan 3D';
+};
+
+$('toggleSound').onclick = () => {
+  soundEnabled = !soundEnabled;
+  $('toggleSound').textContent = soundEnabled ? '🔊 Suara: ON' : '🔇 Suara: OFF';
+};
+
+$('resetGame').onclick = () => $('confirmModal').classList.remove('hidden');
+$('confirmCancel').onclick = () => $('confirmModal').classList.add('hidden');
+$('confirmOk').onclick = () => {
+  $('confirmModal').classList.add('hidden');
+  reset();
+};
+
+function reset() {
+  session++;
+  phase = 'idle';
+  $('modal').classList.add('hidden');
+  $('confirmModal').classList.add('hidden');
+  setDiceFace(1);
+  $('goalScroll').scrollTop = 0;
+  $('continue').disabled = true;
+  $('scrollHint').textContent = '↓ Gulir panel sampai bawah untuk membuka tombol.';
+  $('names').classList.add('hidden');
+  ['r1', 'r2', 'r3'].forEach(id => $(id).value = '');
+  $('reflectionSummary').classList.add('hidden');
+  screen('start');
+}
+
+function finish() {
+  phase = 'finished';
+  $('winner').textContent = '🏆 ' + players[turn].name + ' menang!';
+  $('resultStats').innerHTML = players.map(p => {
+    const all = Object.entries(p.stats);
+    const total = all.reduce((n, [, s]) => n + s.total, 0);
+    const ok = all.reduce((n, [, s]) => n + s.ok, 0);
+    const mostCorrect = Math.max(0, ...all.map(([, s]) => s.ok));
+    const mostWrong = Math.max(0, ...all.map(([, s]) => s.total - s.ok));
+    const best = mostCorrect ? all.filter(([, s]) => s.ok === mostCorrect).map(([t]) => t).join(', ') : 'Belum ada';
+    const hard = mostWrong ? all.filter(([, s]) => s.total - s.ok === mostWrong).map(([t]) => t).join(', ') : 'Belum ada';
+    return `<div class="card" style="margin:0"><h3>${esc(p.name)}</h3><p><b>${ok}/${total} benar (${total ? Math.round(ok / total * 100) : 0}%)</b></p><p>Benar terbanyak: ${esc(best)}${mostCorrect ? ' (' + mostCorrect + ')' : ''}<br>Salah terbanyak: ${esc(hard)}${mostWrong ? ' (' + mostWrong + ')' : ''}</p><p class="muted">${lessons.map(l => {
+      const s = p.stats[l.title] || {ok: 0, total: 0};
+      return `${l.title}: ${s.ok} benar, ${s.total - s.ok} salah`;
+    }).join('<br>')}</p></div>`;
+  }).join('');
+  screen('results');
+}
+
+$('saveReflection').onclick = () => {
+  const labels = ['Paling dipahami', 'Bagian tersulit', 'Strategi perbaikan'];
+  $('reflectionSummary').innerHTML = labels.map((l, i) =>
+    `<p><b>${l}:</b> ${esc($('r' + (i + 1)).value.trim() || 'Belum diisi').replace(/\n/g, '<br>')}</p>`
+  ).join('');
+  $('reflectionSummary').classList.remove('hidden');
+};
+$('again').onclick = reset;
+</script>
+</body>
+</html>
